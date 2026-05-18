@@ -1,0 +1,17 @@
+numpy
+tqdm
+pandas
+openai
+backoff
+scipy
+blobfile
+tree_sitter
+tree_sitter_python
+anthropic
+dotenv
+requests
+tenacity
+
+[vllm]
+trl
+vllm

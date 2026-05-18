@@ -34,13 +34,16 @@ class AgentBase:
         raise NotImplementedError("action_call_llm hasn't been implemented")
 
 class Agent(AgentBase):
-    def __init__(agent, api_key=None, key_path='key.env'):
+    def __init__(agent, api_key=None, key_path='key.env', provider="openai", base_url=None):
         # Load configurations
         if api_key is None:
             load_dotenv('key.env')
-            api_key = os.getenv('OPENAI_API_KEY')
+            env_var = 'DEEPSEEK_API_KEY' if provider == "deepseek" else 'OPENAI_API_KEY'
+            api_key = os.getenv(env_var)
+        agent.provider = provider
+        agent.default_model = "deepseek-v4-pro" if provider == "deepseek" else "gpt-4o-mini"
         openai.api_key = api_key
-        agent.client = openai.OpenAI(api_key=api_key)
+        agent.client = openai.OpenAI(api_key=api_key, base_url=base_url)
         agent.token_usage = {
             'prompt_tokens': 0,
             'completion_tokens': 0
@@ -90,7 +93,7 @@ class Agent(AgentBase):
             f"Reply in JSON format, ONLY using the keys {return_dict_keys}.\n"
             f"{instructions}"
         ).strip()
-        _messages = [{"role": "developer", "content": system_prompt}, *messages]
+        _messages = [{"role": "system", "content": system_prompt}, *messages]
         return_dicts = agent.call_llm(model=model,
                                     messages=_messages, 
                                     temperature=temperature,
@@ -140,6 +143,8 @@ class Agent(AgentBase):
             ).strip()
             messages = [{"role": "system", "content": system_prompt}, *messages]
         try:
+            if agent.provider == "deepseek" and model.startswith("gpt-"):
+                model = agent.default_model
             if response_format == "json":
                 response_format = "json_object"
             
@@ -154,8 +159,11 @@ class Agent(AgentBase):
                 "messages": messages,
                 "response_format": {"type": response_format if response_format == "json_object" else "text"}, 
                 "temperature": temperature,
-                "max_completion_tokens": max_completion_tokens
             }
+            if agent.provider == "deepseek":
+                kwargs["max_tokens"] = max_completion_tokens
+            else:
+                kwargs["max_completion_tokens"] = max_completion_tokens
 
             if tools is not None:
                 kwargs["tools"] = tools

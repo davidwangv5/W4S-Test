@@ -326,14 +326,21 @@ class ClaudePolicy(BasePolicy):
         return raw_actions
 
 class GPTPolicy(BasePolicy):
-    def __init__(self, model: str = "gpt-4o", api_key=None, key_path='key.env'):
+    def __init__(
+        self,
+        model: str = "gpt-4o",
+        api_key=None,
+        key_path='key.env',
+        base_url=None,
+        api_env_var="OPENAI_API_KEY",
+    ):
         super().__init__()
         self.model = model
         if api_key is None:
             load_dotenv('key.env')
-            api_key = os.getenv('OPENAI_API_KEY')
+            api_key = os.getenv(api_env_var)
         openai.api_key = api_key
-        self.client = openai.OpenAI(api_key=api_key)
+        self.client = openai.OpenAI(api_key=api_key, base_url=base_url)
         print(f"Teacher Model is {self.model}")
 
     def call_llm(self,**kwargs):
@@ -388,17 +395,33 @@ class MetaAgent:
                  num_of_samples: int = 5,
                  temperature: float = 0.5,
                  port: int = 8000,
-                 use_direct_api: bool = True):
+                 use_direct_api: bool = True,
+                 executor_provider: str = "openai",
+                 executor_api_key=None):
         
         # Initialize appropriate policy
-        if "gpt" in model or "o1" in model or "o3" in model:
+        if "deepseek" in model:
+            self.policy = GPTPolicy(
+                model=model,
+                api_key=api_key,
+                key_path=key_path,
+                base_url="https://api.deepseek.com",
+                api_env_var="DEEPSEEK_API_KEY",
+            )
+        elif "gpt" in model or "o1" in model or "o3" in model:
             self.policy = GPTPolicy(model=model, api_key=api_key, key_path=key_path)
         elif "claude" in model:
             self.policy = ClaudePolicy(model=model, api_key=api_key, key_path=key_path)
         else:
             self.policy = VLLMPolicy(model=model, temperature=temperature, port=port, use_direct_api=use_direct_api)
         self.task = task
-        self.exec_agent = Agent()
+        executor_base_url = "https://api.deepseek.com" if executor_provider == "deepseek" else None
+        self.exec_agent = Agent(
+            api_key=executor_api_key,
+            key_path=key_path,
+            provider=executor_provider,
+            base_url=executor_base_url,
+        )
         self.debug_max = debug_max
         self.num_of_samples = num_of_samples
         
@@ -618,4 +641,3 @@ class modified_globals:
     def __exit__(self, exc_type, exc_val, exc_tb):
         globals().clear()
         globals().update(self.original_globals)
-
