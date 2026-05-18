@@ -34,14 +34,17 @@ class AgentBase:
         raise NotImplementedError("action_call_llm hasn't been implemented")
 
 class Agent(AgentBase):
-    def __init__(agent, api_key=None, key_path='key.env', provider="openai", base_url=None):
+    def __init__(agent, api_key=None, key_path='key.env', provider="openai", base_url=None, model=None):
         # Load configurations
         if api_key is None:
             load_dotenv('key.env')
             env_var = 'DEEPSEEK_API_KEY' if provider == "deepseek" else 'OPENAI_API_KEY'
             api_key = os.getenv(env_var)
         agent.provider = provider
-        agent.default_model = "deepseek-v4-pro" if provider == "deepseek" else "gpt-4o-mini"
+        if model:
+            agent.default_model = model
+        else:
+            agent.default_model = "deepseek-v4-pro" if provider == "deepseek" else "gpt-4o-mini"
         openai.api_key = api_key
         agent.client = openai.OpenAI(api_key=api_key, base_url=base_url)
         agent.token_usage = {

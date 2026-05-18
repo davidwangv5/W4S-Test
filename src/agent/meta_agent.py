@@ -6,7 +6,7 @@ from typing import Dict, List, Tuple, Optional
 # from ..utils import store_all_logic
 from tasks import MGSM_Task, Task
 from collections import Counter
-from .agent_module import Agent
+from .executor_agent import Agent
 import time
 import requests
 import openai
@@ -386,7 +386,7 @@ class VLLMPolicy(BasePolicy):
         return raw_actions
 
 class MetaAgent:
-    def __init__(self, 
+    def __init__(self,
                  model: str = "gpt-4o",
                  task: Task = MGSM_Task,
                  api_key = None,
@@ -397,7 +397,8 @@ class MetaAgent:
                  port: int = 8000,
                  use_direct_api: bool = True,
                  executor_provider: str = "openai",
-                 executor_api_key=None):
+                 executor_api_key=None,
+                 executor_model=None):
         
         # Initialize appropriate policy
         if "deepseek" in model:
@@ -421,6 +422,7 @@ class MetaAgent:
             key_path=key_path,
             provider=executor_provider,
             base_url=executor_base_url,
+            model=executor_model,
         )
         self.debug_max = debug_max
         self.num_of_samples = num_of_samples
